@@ -46,17 +46,25 @@ jobs:
         extensions: mbstring, bcmath, pdo, pdo_mysql, redis
         coverage: none
 
+    - name: 🗂️ Cache Composer dependencies
+      uses: actions/cache@v3
+      with:
+        path: vendor
+        key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
+        restore-keys: ${{ runner.os }}-composer-
+
     - name: 📦 Install Composer dependencies
       run: composer install --no-interaction --prefer-dist --optimize-autoloader
 
-    - name: ⚙️ Create .env file
+    - name: ⚙️ Setup Environment (.env)
       run: |
         cp .env.example .env
-        php -r "file_put_contents('.env', str_replace('APP_ENV=local', 'APP_ENV=testing', file_get_contents('.env')));"
         php artisan key:generate
 
-    - name: 🧹 Clear & cache config
+    # Prevent database cache store error before migration
+    - name: 🧹 Clear & cache config (temp cache store)
       run: |
+        php -r "file_put_contents('.env', str_replace('CACHE_STORE=database', 'CACHE_STORE=array', file_get_contents('.env')));"
         php artisan config:clear
         php artisan cache:clear
         php artisan config:cache
